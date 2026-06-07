@@ -10,7 +10,7 @@ name = "FastAPI Backend"
 paths = ["/api"]
 
 [services.development]
-run = "cd artifacts/fastapi-backend && python run.py"
+run = "python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --app-dir /home/runner/workspace/artifacts/fastapi-backend"
 
 [services.production]
 
@@ -18,7 +18,7 @@ run = "cd artifacts/fastapi-backend && python run.py"
 args = ["echo", "no-build-step"]
 
 [services.production.run]
-args = ["python", "artifacts/fastapi-backend/run.py"]
+args = ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--app-dir", "/home/runner/workspace/artifacts/fastapi-backend"]
 
 [services.production.run.env]
 PORT = "8000"
