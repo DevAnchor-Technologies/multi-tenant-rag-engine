@@ -4,16 +4,25 @@ A multi-tenant RAG (Retrieval-Augmented Generation) platform. Companies upload d
 
 ## Run & Operate
 
-- `cd artifacts/fastapi-backend && python run.py` — run the FastAPI backend (port 8000)
-- Workflow: `FastAPI Backend` — managed by Replit, runs automatically
+- Workflow: `artifacts/api-server: FastAPI Backend` — serves both the API and the pre-built React frontend (port 8000)
+- To rebuild frontend after changes: `PORT=5173 BASE_PATH=/ pnpm --filter @workspace/frontend run build`
 
 ## Stack
 
 - **Backend**: Python 3.12 + FastAPI + SQLAlchemy + PostgreSQL
+- **Frontend**: React 19 + Vite + TailwindCSS + shadcn/ui (built assets served by FastAPI)
 - **Auth**: Clerk (Replit-managed, JWT verification via JWKS)
 - **DB**: PostgreSQL (Replit-provisioned) + SQLAlchemy ORM (auto-migrate on startup)
-- **Frontend** (future): Next.js
 - **Monorepo**: pnpm workspaces, Node.js 24, TypeScript 5.9
+
+## Serving Architecture
+
+FastAPI (port 8000) handles everything:
+- `/api/v1/*` → API routes (Clerk-authenticated)
+- `/assets/*` → Hashed static assets (JS, CSS) from the Vite build
+- `/*` → SPA catch-all — serves `index.html` so React Router handles navigation
+
+Frontend source: `artifacts/frontend/src/` — built to `artifacts/frontend/dist/public/`
 
 ## Where things live
 

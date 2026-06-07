@@ -1,22 +1,29 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: DocuQuery API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication and identity
+  - name: companies
+    description: Company management
+  - name: documents
+    description: Document management
+  - name: query
+    description: Document querying and chat history
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +31,463 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /v1/auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user identity
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserIdentity"
+        "401":
+          description: Unauthorized
+
+  /v1/auth/me/company:
+    get:
+      operationId: getMeCompany
+      tags: [auth]
+      summary: Get current user company and role
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Company membership
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserMembership"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Not a member of any company
+
+  /v1/companies:
+    post:
+      operationId: createCompany
+      tags: [companies]
+      summary: Create a company (caller becomes owner)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompanyInput"
+      responses:
+        "201":
+          description: Company created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Company"
+        "409":
+          description: Already a member or slug conflict
+
+  /v1/companies/me:
+    get:
+      operationId: getMyCompany
+      tags: [companies]
+      summary: Get own company info
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Company
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Company"
+
+  /v1/companies/me/members:
+    get:
+      operationId: listMembers
+      tags: [companies]
+      summary: List all company members
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Members list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Member"
+    post:
+      operationId: addMember
+      tags: [companies]
+      summary: Add a member to the company (owner/admin only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemberInput"
+      responses:
+        "201":
+          description: Member added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Member"
+        "403":
+          description: Insufficient permissions
+
+  /v1/companies/me/members/{memberId}:
+    delete:
+      operationId: removeMember
+      tags: [companies]
+      summary: Remove a member (owner/admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Member removed
+        "403":
+          description: Insufficient permissions
+        "404":
+          description: Member not found
+
+  /v1/documents:
+    get:
+      operationId: listDocuments
+      tags: [documents]
+      summary: List company documents (all members)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Documents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Document"
+    post:
+      operationId: uploadDocument
+      tags: [documents]
+      summary: Upload a document (owner/admin only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DocumentInput"
+      responses:
+        "201":
+          description: Document uploaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+        "403":
+          description: Insufficient permissions
+
+  /v1/documents/{documentId}:
+    delete:
+      operationId: deleteDocument
+      tags: [documents]
+      summary: Delete a document (owner/admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: documentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Document deleted
+        "403":
+          description: Insufficient permissions
+
+  /v1/query:
+    post:
+      operationId: queryDocuments
+      tags: [query]
+      summary: Query company documents (all members)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QueryInput"
+      responses:
+        "200":
+          description: Query result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueryResult"
+
+  /v1/query/history:
+    get:
+      operationId: getQueryHistory
+      tags: [query]
+      summary: Get chat/query history for the current user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Query history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatSession"
+
+  /v1/query/history/{sessionId}:
+    get:
+      operationId: getChatSession
+      tags: [query]
+      summary: Get a specific chat session with all messages
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Chat session with messages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatSessionDetail"
+        "404":
+          description: Session not found
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    UserIdentity:
+      type: object
+      required: [clerk_user_id]
+      properties:
+        clerk_user_id:
+          type: string
+
+    UserMembership:
+      type: object
+      required: [clerk_user_id, company_id, role]
+      properties:
+        clerk_user_id:
+          type: string
+        company_id:
+          type: string
+        role:
+          type: string
+          enum: [owner, admin, member]
+
+    Company:
+      type: object
+      required: [id, name, slug, is_active, created_at]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    CompanyInput:
+      type: object
+      required: [name, slug]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        slug:
+          type: string
+          minLength: 2
+          maxLength: 100
+          pattern: "^[a-z0-9-]+$"
+
+    Member:
+      type: object
+      required: [id, company_id, clerk_user_id, role, joined_at]
+      properties:
+        id:
+          type: string
+        company_id:
+          type: string
+        clerk_user_id:
+          type: string
+        role:
+          type: string
+          enum: [owner, admin, member]
+        joined_at:
+          type: string
+          format: date-time
+
+    MemberInput:
+      type: object
+      required: [clerk_user_id]
+      properties:
+        clerk_user_id:
+          type: string
+        role:
+          type: string
+          enum: [owner, admin, member]
+
+    Document:
+      type: object
+      required: [id, name, file_type, size_bytes, uploaded_by, created_at]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        file_type:
+          type: string
+        size_bytes:
+          type: integer
+        uploaded_by:
+          type: string
+        download_url:
+          type: ["string", "null"]
+        created_at:
+          type: string
+          format: date-time
+
+    DocumentInput:
+      type: object
+      required: [name, file_type, size_bytes]
+      properties:
+        name:
+          type: string
+        file_type:
+          type: string
+        size_bytes:
+          type: integer
+        download_url:
+          type: ["string", "null"]
+
+    QueryInput:
+      type: object
+      required: [query]
+      properties:
+        query:
+          type: string
+          minLength: 1
+        session_id:
+          type: ["string", "null"]
+
+    SourceChunk:
+      type: object
+      required: [document_id, document_name, excerpt]
+      properties:
+        document_id:
+          type: string
+        document_name:
+          type: string
+        excerpt:
+          type: string
+        download_url:
+          type: ["string", "null"]
+
+    QueryResult:
+      type: object
+      required: [session_id, answer, sources]
+      properties:
+        session_id:
+          type: string
+        answer:
+          type: string
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/SourceChunk"
+
+    ChatMessage:
+      type: object
+      required: [id, role, content, created_at]
+      properties:
+        id:
+          type: string
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/SourceChunk"
+        created_at:
+          type: string
+          format: date-time
+
+    ChatSession:
+      type: object
+      required: [id, title, created_at, message_count]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        message_count:
+          type: integer
+
+    ChatSessionDetail:
+      type: object
+      required: [id, title, created_at, messages]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessage"

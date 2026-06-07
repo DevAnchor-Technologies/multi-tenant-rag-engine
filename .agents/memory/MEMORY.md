@@ -1,0 +1,1 @@
+- [Frontend Vite workflow detection](frontend-vite-workflow.md) — restart_workflow can't detect port 5173; fix is serving built frontend from FastAPI static files.
