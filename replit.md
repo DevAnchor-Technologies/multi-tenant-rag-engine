@@ -1,44 +1,77 @@
-# [Project name]
+# DocuQuery
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A multi-tenant RAG (Retrieval-Augmented Generation) platform. Companies upload documents; employees query them. Data is strictly isolated per company — employees can only access their own company's data.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- `cd artifacts/fastapi-backend && python run.py` — run the FastAPI backend (port 8000)
+- Workflow: `FastAPI Backend` — managed by Replit, runs automatically
 
 ## Stack
 
-- pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- **Backend**: Python 3.12 + FastAPI + SQLAlchemy + PostgreSQL
+- **Auth**: Clerk (Replit-managed, JWT verification via JWKS)
+- **DB**: PostgreSQL (Replit-provisioned) + SQLAlchemy ORM (auto-migrate on startup)
+- **Frontend** (future): Next.js
+- **Monorepo**: pnpm workspaces, Node.js 24, TypeScript 5.9
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/fastapi-backend/` — FastAPI backend root
+  - `app/main.py` — FastAPI app + CORS + lifespan
+  - `app/core/config.py` — settings (pydantic-settings, reads env vars)
+  - `app/db/` — SQLAlchemy engine, session, init_db (auto-creates tables)
+  - `app/models/` — SQLAlchemy ORM models (Company, CompanyMember)
+  - `app/schemas/` — Pydantic request/response schemas
+  - `app/middleware/auth.py` — Clerk JWT verification via PyJWKClient
+  - `app/middleware/tenant.py` — tenant isolation dependency
+  - `app/api/v1/deps.py` — shared FastAPI dependencies
+  - `app/api/v1/endpoints/` — health, auth, companies endpoints
+  - `app/api/v1/router.py` — API router wiring
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- **Company isolation in PostgreSQL (not Clerk Organizations)**: Replit-managed Clerk does not support Organizations, so tenant membership is tracked in a `company_members` table. Every protected endpoint resolves the user's company via `get_current_tenant()`.
+- **JWT verification via JWKS**: Auth tokens are Clerk-issued JWTs. The FastAPI middleware fetches Clerk's JWKS endpoint and verifies signatures with PyJWT — no session storage needed.
+- **One company per user**: Each user can belong to exactly one company. Enforced at the membership layer.
+- **Auto-migration on startup**: `init_db()` calls `Base.metadata.create_all()` on boot — simple for early milestones, will be replaced with Alembic migrations later.
+- **Roles**: `owner`, `admin`, `member` — owner is set on company creation, admins can manage members.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Multi-tenant document Q&A platform
+- Companies upload documents → stored as vector chunks in the DB
+- Company employees query the system → answers sourced only from their company's documents
+- No cross-company data access — enforced at every API layer
+
+## API Endpoints (Milestone 1)
+
+| Method | Path | Auth required | Description |
+|--------|------|--------------|-------------|
+| GET | `/api/v1/health` | No | Server health |
+| GET | `/api/v1/health/db` | No | DB connectivity |
+| GET | `/api/v1/auth/me` | Yes | Returns user's Clerk ID |
+| GET | `/api/v1/auth/me/company` | Yes + member | Returns company + role |
+| POST | `/api/v1/companies` | Yes | Create company (becomes owner) |
+| GET | `/api/v1/companies/me` | Yes + member | Get own company info |
+| GET | `/api/v1/companies/me/members` | Yes + member | List company members |
+| POST | `/api/v1/companies/me/members` | Yes + owner/admin | Add a member |
+| DELETE | `/api/v1/companies/me/members/{id}` | Yes + owner/admin | Remove a member |
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Frontend: Next.js
+- Backend: Python FastAPI
+- Auth: Clerk (Replit-managed)
+- DB: PostgreSQL
+- Multi-milestone approach — Milestone 1 = backend structure + auth
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` are auto-provisioned secrets (do not set manually)
+- `DATABASE_URL` is Replit-managed — do not set manually
+- Tables are auto-created on startup via `init_db()` — no migration command needed yet
+- The JWKS URL is derived from the Clerk publishable key at runtime; cached after first fetch
 
 ## Pointers
 
