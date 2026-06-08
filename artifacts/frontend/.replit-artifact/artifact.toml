@@ -15,7 +15,7 @@ paths = [ "/vite-dev" ]
 localPort = 5173
 
 [services.development]
-run = "pnpm --filter @workspace/frontend run dev"
+run = "python3 -m http.server 5173 --directory /home/runner/workspace/artifacts/frontend/dist/public"
 
 [services.production]
 build = [ "pnpm", "--filter", "@workspace/frontend", "run", "build" ]
