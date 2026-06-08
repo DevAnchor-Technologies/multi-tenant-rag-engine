@@ -10,8 +10,11 @@ import {
 } from "./middlewares/clerkProxyMiddleware";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import path from "node:path";
 
 const app: Express = express();
+
+const FRONTEND_DIST = process.env.FRONTEND_DIST_DIR ?? path.resolve("artifacts/frontend/dist/public");
 
 app.use(
   pinoHttp({
@@ -81,6 +84,21 @@ app.use(
 );
 
 app.use("/api", router);
+
+// Serve pre-built frontend static assets (JS, CSS, etc.)
+app.use("/assets", express.static(path.join(FRONTEND_DIST, "assets")));
+
+// Serve exact root files (favicon, opengraph, robots.txt)
+app.use("/", express.static(FRONTEND_DIST, { index: false }));
+
+// SPA catch-all — serve index.html for any non-API route
+app.use((req, res) => {
+  if (req.path.startsWith("/api")) {
+    res.status(404).json({ error: "Not found" });
+    return;
+  }
+  res.sendFile(path.join(FRONTEND_DIST, "index.html"));
+});
 
 const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   req.log.error({ err }, "Unhandled error");

@@ -11,7 +11,7 @@ version = "1.0.0"
 
 [[services]]
 name = "web"
-paths = [ "/vite-dev" ]
+paths = [ "/" ]
 localPort = 5173
 
 [services.development]
