@@ -23,6 +23,12 @@ def _run_migrations():
             except Exception:
                 pass
 
+        # Drop NOT NULL constraint on clerk_user_id so email-only members can exist
+        try:
+            conn.execute(text('ALTER TABLE company_members ALTER COLUMN clerk_user_id DROP NOT NULL'))
+        except Exception:
+            pass
+
         # Ensure join_requests table exists
         conn.execute(text('''
             CREATE TABLE IF NOT EXISTS join_requests (
