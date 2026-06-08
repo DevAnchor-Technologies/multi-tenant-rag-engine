@@ -8,6 +8,11 @@
 import type { MemberInputRole } from './memberInputRole';
 
 export interface MemberInput {
-  clerk_user_id: string;
+  /** @nullable */
+  clerk_user_id?: string | null;
+  email?: string;
+  name?: string;
+  /** @minLength 8 */
+  password?: string;
   role?: MemberInputRole;
 }

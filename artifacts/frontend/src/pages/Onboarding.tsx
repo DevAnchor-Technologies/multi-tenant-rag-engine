@@ -15,6 +15,8 @@ import { Building2, ArrowRight } from "lucide-react";
 const formSchema = z.object({
   name: z.string().min(1, "Company name is required").max(255),
   slug: z.string().min(2, "Slug must be at least 2 characters").max(100).regex(/^[a-z0-9-]+$/, "Slug can only contain lowercase letters, numbers, and hyphens"),
+  owner_email: z.string().email("Valid email is required"),
+  owner_name: z.string().min(1, "Your name is required").max(255),
 });
 
 export default function Onboarding() {
@@ -28,6 +30,8 @@ export default function Onboarding() {
     defaultValues: {
       name: "",
       slug: "",
+      owner_email: "",
+      owner_name: "",
     },
   });
 
@@ -90,17 +94,42 @@ export default function Onboarding() {
                           <span className="inline-flex items-center rounded-l-md border border-r-0 border-input bg-muted px-3 text-muted-foreground sm:text-sm">
                             docuquery.com/
                           </span>
-                          <Input 
-                            className="rounded-l-none" 
-                            placeholder="acme-inc" 
-                            {...field} 
+                          <Input
+                            className="rounded-l-none"
+                            placeholder="acme-inc"
+                            {...field}
                             onChange={(e) => {
-                              // Auto-format slug
                               const val = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-');
                               field.onChange(val);
                             }}
                           />
                         </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="owner_email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Your Email</FormLabel>
+                      <FormControl>
+                        <Input type="email" placeholder="you@company.com" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="owner_name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Your Name</FormLabel>
+                      <FormControl>
+                        <Input placeholder="John Doe" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

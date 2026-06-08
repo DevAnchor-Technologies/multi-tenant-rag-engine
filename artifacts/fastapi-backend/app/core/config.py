@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     database_url: str
     clerk_secret_key: str
     clerk_publishable_key: str = ""
+    session_secret: str = ""
 
     allowed_origins: list[str] = ["*"]
 

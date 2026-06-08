@@ -10,7 +10,14 @@ export interface HealthStatus {
 }
 
 export interface UserIdentity {
-  clerk_user_id: string;
+  /** @nullable */
+  clerk_user_id?: string | null;
+  /** @nullable */
+  email?: string | null;
+  /** @nullable */
+  company_id?: string | null;
+  /** @nullable */
+  role?: string | null;
 }
 
 export type UserMembershipRole = typeof UserMembershipRole[keyof typeof UserMembershipRole];
@@ -23,7 +30,10 @@ export const UserMembershipRole = {
 } as const;
 
 export interface UserMembership {
-  clerk_user_id: string;
+  /** @nullable */
+  clerk_user_id?: string | null;
+  /** @nullable */
+  email?: string | null;
   company_id: string;
   role: UserMembershipRole;
 }
@@ -48,6 +58,12 @@ export interface CompanyInput {
      * @pattern ^[a-z0-9-]+$
      */
   slug: string;
+  owner_email: string;
+  /**
+     * @minLength 1
+     * @maxLength 255
+     */
+  owner_name: string;
 }
 
 export type MemberRole = typeof MemberRole[keyof typeof MemberRole];
@@ -62,8 +78,12 @@ export const MemberRole = {
 export interface Member {
   id: string;
   company_id: string;
-  clerk_user_id: string;
+  /** @nullable */
+  clerk_user_id?: string | null;
+  email: string;
+  name: string;
   role: MemberRole;
+  is_active: boolean;
   joined_at: string;
 }
 
@@ -77,8 +97,105 @@ export const MemberInputRole = {
 } as const;
 
 export interface MemberInput {
-  clerk_user_id: string;
+  /** @nullable */
+  clerk_user_id?: string | null;
+  email?: string;
+  name?: string;
+  /** @minLength 8 */
+  password?: string;
   role?: MemberInputRole;
+}
+
+export type JoinRequestStatus = typeof JoinRequestStatus[keyof typeof JoinRequestStatus];
+
+
+export const JoinRequestStatus = {
+  pending: 'pending',
+  approved: 'approved',
+  declined: 'declined',
+} as const;
+
+export interface JoinRequest {
+  id: string;
+  company_id: string;
+  name: string;
+  email: string;
+  status: JoinRequestStatus;
+  requested_at: string;
+  /** @nullable */
+  reviewed_at?: string | null;
+}
+
+export interface JoinRequestInput {
+  company_slug: string;
+  /**
+     * @minLength 1
+     * @maxLength 255
+     */
+  name: string;
+  email: string;
+  /**
+     * @minLength 8
+     * @maxLength 128
+     */
+  password: string;
+}
+
+export type JoinRequestReviewAction = typeof JoinRequestReviewAction[keyof typeof JoinRequestReviewAction];
+
+
+export const JoinRequestReviewAction = {
+  approve: 'approve',
+  decline: 'decline',
+} as const;
+
+export interface JoinRequestReview {
+  action: JoinRequestReviewAction;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export type LoginResponseUser = {
+  /** @nullable */
+  clerk_user_id?: string | null;
+  /** @nullable */
+  email?: string | null;
+  /** @nullable */
+  company_id?: string | null;
+  /** @nullable */
+  role?: string | null;
+  must_change_password?: boolean;
+};
+
+export interface LoginResponse {
+  access_token: string;
+  token_type?: string;
+  user: LoginResponseUser;
+}
+
+export interface ChangePasswordRequest {
+  current_password: string;
+  /**
+     * @minLength 8
+     * @maxLength 128
+     */
+  new_password: string;
+}
+
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface ResetPasswordRequest {
+  token: string;
+  /**
+     * @minLength 8
+     * @maxLength 128
+     */
+  new_password: string;
 }
 
 export interface Document {
@@ -150,4 +267,21 @@ export interface ChatSessionDetail {
   created_at: string;
   messages: ChatMessage[];
 }
+
+export type ChangePassword200 = {
+  detail?: string;
+};
+
+export type ForgotPassword200 = {
+  detail?: string;
+  token?: string;
+};
+
+export type ResetPassword200 = {
+  detail?: string;
+};
+
+export type ReviewJoinRequest200 = {
+  detail?: string;
+};
 

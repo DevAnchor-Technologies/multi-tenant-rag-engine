@@ -20,11 +20,18 @@ def get_current_tenant(
     Resolves the company membership for the current user.
     Raises 403 if the user is not a member of any company.
     """
-    membership = (
-        db.query(CompanyMember)
-        .filter(CompanyMember.clerk_user_id == current_user.clerk_user_id)
-        .first()
-    )
+    query = db.query(CompanyMember)
+    if current_user.clerk_user_id:
+        query = query.filter(CompanyMember.clerk_user_id == current_user.clerk_user_id)
+    elif current_user.email:
+        query = query.filter(CompanyMember.email == current_user.email)
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not a member of any company. Contact your administrator.",
+        )
+
+    membership = query.first()
 
     if not membership:
         raise HTTPException(
@@ -34,6 +41,8 @@ def get_current_tenant(
 
     return AuthenticatedUser(
         clerk_user_id=current_user.clerk_user_id,
+        email=current_user.email,
         company_id=membership.company_id,
         role=membership.role,
+        must_change_password=membership.must_change_password,
     )

@@ -13,6 +13,10 @@ import Dashboard from "./pages/Dashboard";
 import Onboarding from "./pages/Onboarding";
 import AdminMembers from "./pages/AdminMembers";
 import AdminDocuments from "./pages/AdminDocuments";
+import EmailLogin from "./pages/EmailLogin";
+import JoinRequest from "./pages/JoinRequest";
+import ChangePassword from "./pages/ChangePassword";
+import ForgotPassword from "./pages/ForgotPassword";
 import NotFound from "./pages/not-found";
 
 const clerkPubKey = publishableKeyFromHost(
@@ -104,6 +108,10 @@ function ClerkProviderWithRoutes() {
             <Route path="/" component={HomeRedirect} />
             <Route path="/sign-in/*?" component={SignInPage} />
             <Route path="/sign-up/*?" component={SignUpPage} />
+            <Route path="/email-login" component={EmailLogin} />
+            <Route path="/join-request" component={JoinRequest} />
+            <Route path="/change-password" component={ChangePassword} />
+            <Route path="/forgot-password" component={ForgotPassword} />
             <Route path="/onboarding" component={Onboarding} />
             <Route path="/dashboard" component={Dashboard} />
             <Route path="/admin/members" component={AdminMembers} />

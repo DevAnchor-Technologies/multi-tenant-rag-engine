@@ -8,7 +8,10 @@
 import type { UserMembershipRole } from './userMembershipRole';
 
 export interface UserMembership {
-  clerk_user_id: string;
+  /** @nullable */
+  clerk_user_id?: string | null;
+  /** @nullable */
+  email?: string | null;
   company_id: string;
   role: UserMembershipRole;
 }

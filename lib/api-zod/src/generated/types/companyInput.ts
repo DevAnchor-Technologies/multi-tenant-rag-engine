@@ -18,4 +18,10 @@ export interface CompanyInput {
      * @pattern ^[a-z0-9-]+$
      */
   slug: string;
+  owner_email: string;
+  /**
+     * @minLength 1
+     * @maxLength 255
+     */
+  owner_name: string;
 }

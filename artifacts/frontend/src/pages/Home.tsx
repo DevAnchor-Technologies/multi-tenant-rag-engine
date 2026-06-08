@@ -12,8 +12,11 @@ export default function Home() {
           <span className="font-semibold text-lg tracking-tight">{APP_NAME}</span>
         </div>
         <div className="flex items-center gap-4">
+          <Link href="/email-login" className="text-sm font-medium hover:text-primary transition-colors">
+            Team Sign In
+          </Link>
           <Link href="/sign-in" className="text-sm font-medium hover:text-primary transition-colors">
-            Sign In
+            Owner Sign In
           </Link>
           <Link href="/sign-up">
             <Button size="sm">Get Started</Button>
@@ -37,10 +40,13 @@ export default function Home() {
 
         <div className="flex flex-col sm:flex-row items-center gap-4">
           <Link href="/sign-up">
-            <Button size="lg" className="h-12 px-8 text-base">Start for free</Button>
+            <Button size="lg" className="h-12 px-8 text-base">Start for free (Owner)</Button>
           </Link>
-          <Link href="/sign-in">
-            <Button size="lg" variant="outline" className="h-12 px-8 text-base">Sign In</Button>
+          <Link href="/email-login">
+            <Button size="lg" variant="outline" className="h-12 px-8 text-base">Team Member Sign In</Button>
+          </Link>
+          <Link href="/join-request">
+            <Button size="lg" variant="ghost" className="h-12 px-8 text-base">Request to Join</Button>
           </Link>
         </div>
 

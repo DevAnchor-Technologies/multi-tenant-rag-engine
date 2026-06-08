@@ -10,7 +10,11 @@ import type { MemberRole } from './memberRole';
 export interface Member {
   id: string;
   company_id: string;
-  clerk_user_id: string;
+  /** @nullable */
+  clerk_user_id?: string | null;
+  email: string;
+  name: string;
   role: MemberRole;
+  is_active: boolean;
   joined_at: Date;
 }

@@ -7,5 +7,12 @@
  */
 
 export interface UserIdentity {
-  clerk_user_id: string;
+  /** @nullable */
+  clerk_user_id?: string | null;
+  /** @nullable */
+  email?: string | null;
+  /** @nullable */
+  company_id?: string | null;
+  /** @nullable */
+  role?: string | null;
 }

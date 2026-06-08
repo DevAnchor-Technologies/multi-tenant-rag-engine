@@ -20,7 +20,10 @@ export const HealthCheckResponse = zod.object({
  * @summary Get current user identity
  */
 export const GetMeResponse = zod.object({
-  "clerk_user_id": zod.string()
+  "clerk_user_id": zod.string().nullish(),
+  "email": zod.string().nullish(),
+  "company_id": zod.string().nullish(),
+  "role": zod.string().nullish()
 })
 
 
@@ -28,9 +31,129 @@ export const GetMeResponse = zod.object({
  * @summary Get current user company and role
  */
 export const GetMeCompanyResponse = zod.object({
-  "clerk_user_id": zod.string(),
+  "clerk_user_id": zod.string().nullish(),
+  "email": zod.string().nullish(),
   "company_id": zod.string(),
   "role": zod.enum(['owner', 'admin', 'member'])
+})
+
+
+/**
+ * @summary Email/password login
+ */
+export const LoginBody = zod.object({
+  "email": zod.string().email(),
+  "password": zod.string()
+})
+
+export const LoginResponse = zod.object({
+  "access_token": zod.string(),
+  "token_type": zod.string().optional(),
+  "user": zod.object({
+  "clerk_user_id": zod.string().nullish(),
+  "email": zod.string().nullish(),
+  "company_id": zod.string().nullish(),
+  "role": zod.string().nullish(),
+  "must_change_password": zod.boolean().optional()
+})
+})
+
+
+/**
+ * @summary Change current user's password
+ */
+export const changePasswordBodyNewPasswordMin = 8;
+export const changePasswordBodyNewPasswordMax = 128;
+
+
+
+export const ChangePasswordBody = zod.object({
+  "current_password": zod.string(),
+  "new_password": zod.string().min(changePasswordBodyNewPasswordMin).max(changePasswordBodyNewPasswordMax)
+})
+
+export const ChangePasswordResponse = zod.object({
+  "detail": zod.string().optional()
+})
+
+
+/**
+ * @summary Request password reset token
+ */
+export const ForgotPasswordBody = zod.object({
+  "email": zod.string().email()
+})
+
+export const ForgotPasswordResponse = zod.object({
+  "detail": zod.string().optional(),
+  "token": zod.string().optional()
+})
+
+
+/**
+ * @summary Reset password using token
+ */
+export const resetPasswordBodyNewPasswordMin = 8;
+export const resetPasswordBodyNewPasswordMax = 128;
+
+
+
+export const ResetPasswordBody = zod.object({
+  "token": zod.string(),
+  "new_password": zod.string().min(resetPasswordBodyNewPasswordMin).max(resetPasswordBodyNewPasswordMax)
+})
+
+export const ResetPasswordResponse = zod.object({
+  "detail": zod.string().optional()
+})
+
+
+/**
+ * @summary Self-register to join a company
+ */
+export const createJoinRequestBodyNameMax = 255;
+
+export const createJoinRequestBodyPasswordMin = 8;
+export const createJoinRequestBodyPasswordMax = 128;
+
+
+
+export const CreateJoinRequestBody = zod.object({
+  "company_slug": zod.string(),
+  "name": zod.string().min(1).max(createJoinRequestBodyNameMax),
+  "email": zod.string().email(),
+  "password": zod.string().min(createJoinRequestBodyPasswordMin).max(createJoinRequestBodyPasswordMax)
+})
+
+
+/**
+ * @summary List pending join requests (admin only)
+ */
+export const ListJoinRequestsResponseItem = zod.object({
+  "id": zod.string(),
+  "company_id": zod.string(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "status": zod.enum(['pending', 'approved', 'declined']),
+  "requested_at": zod.coerce.date(),
+  "reviewed_at": zod.coerce.date().nullish()
+})
+export const ListJoinRequestsResponse = zod.array(ListJoinRequestsResponseItem)
+
+
+/**
+ * @summary Approve or decline a join request
+ */
+export const ReviewJoinRequestParams = zod.object({
+  "requestId": zod.coerce.string()
+})
+
+export const ReviewJoinRequestBody = zod.object({
+  "action": zod.enum(['approve', 'decline'])
+})
+
+export const ReviewJoinRequestResponse = zod.object({
+  "detail": zod.string().optional()
 })
 
 
@@ -44,11 +167,15 @@ export const createCompanyBodySlugMax = 100;
 
 
 export const createCompanyBodySlugRegExp = new RegExp('^[a-z0-9-]+$');
+export const createCompanyBodyOwnerNameMax = 255;
+
 
 
 export const CreateCompanyBody = zod.object({
   "name": zod.string().min(1).max(createCompanyBodyNameMax),
-  "slug": zod.string().min(createCompanyBodySlugMin).max(createCompanyBodySlugMax).regex(createCompanyBodySlugRegExp)
+  "slug": zod.string().min(createCompanyBodySlugMin).max(createCompanyBodySlugMax).regex(createCompanyBodySlugRegExp),
+  "owner_email": zod.string().email(),
+  "owner_name": zod.string().min(1).max(createCompanyBodyOwnerNameMax)
 })
 
 
@@ -70,8 +197,11 @@ export const GetMyCompanyResponse = zod.object({
 export const ListMembersResponseItem = zod.object({
   "id": zod.string(),
   "company_id": zod.string(),
-  "clerk_user_id": zod.string(),
+  "clerk_user_id": zod.string().nullish(),
+  "email": zod.string(),
+  "name": zod.string(),
   "role": zod.enum(['owner', 'admin', 'member']),
+  "is_active": zod.boolean(),
   "joined_at": zod.coerce.date()
 })
 export const ListMembersResponse = zod.array(ListMembersResponseItem)
@@ -80,8 +210,15 @@ export const ListMembersResponse = zod.array(ListMembersResponseItem)
 /**
  * @summary Add a member to the company (owner/admin only)
  */
+export const addMemberBodyPasswordMin = 8;
+
+
+
 export const AddMemberBody = zod.object({
-  "clerk_user_id": zod.string(),
+  "clerk_user_id": zod.string().nullish(),
+  "email": zod.string().optional(),
+  "name": zod.string().optional(),
+  "password": zod.string().min(addMemberBodyPasswordMin).optional(),
   "role": zod.enum(['owner', 'admin', 'member']).optional()
 })
 
