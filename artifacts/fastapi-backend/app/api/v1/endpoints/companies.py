@@ -181,7 +181,8 @@ def remove_member(
             detail="Admins cannot remove the owner.",
         )
 
-    if member.email == current_user.email or member.clerk_user_id == current_user.clerk_user_id:
+    if (member.email and member.email == current_user.email) or \
+       (member.clerk_user_id and member.clerk_user_id == current_user.clerk_user_id):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="You cannot remove yourself from the company.",
