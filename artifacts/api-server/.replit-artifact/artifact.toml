@@ -7,21 +7,21 @@ id = "3B4_FFSkEVBkAeYMFRJ2e"
 [[services]]
 localPort = 8000
 name = "FastAPI Backend"
-paths = ["/"]
+paths = ["/api"]
 
 [services.development]
-run = "python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --app-dir /home/runner/workspace/artifacts/fastapi-backend"
+run = "PORT=8000 pnpm --filter @workspace/api-server run dev"
 
 [services.production]
 
 [services.production.build]
-args = ["echo", "no-build-step"]
+args = ["pnpm", "--filter", "@workspace/api-server", "run", "build"]
 
 [services.production.run]
-args = ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--app-dir", "/home/runner/workspace/artifacts/fastapi-backend"]
+args = ["node", "--enable-source-maps", "artifacts/api-server/dist/index.mjs"]
 
 [services.production.run.env]
 PORT = "8000"
 
 [services.production.health.startup]
-path = "/api/v1/health"
+path = "/api/healthz"

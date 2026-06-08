@@ -1,1 +1,2 @@
 - [Frontend Vite workflow detection](frontend-vite-workflow.md) — restart_workflow can't detect port 5173; fix is serving built frontend from FastAPI static files.
+- [Express backend replaces FastAPI](express-backend-switch.md) — artifact.toml updated from Python FastAPI to Node.js Express; drizzle-kit push needs TTY so tables are created via executeSql.
