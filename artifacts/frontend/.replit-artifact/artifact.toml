@@ -15,7 +15,7 @@ paths = [ "/" ]
 localPort = 5173
 
 [services.development]
-run = "python3 -m http.server 5173 --directory /home/runner/workspace/artifacts/frontend/dist/public"
+run = "python3 /home/runner/workspace/artifacts/frontend/spa_server.py"
 
 [services.production]
 build = [ "pnpm", "--filter", "@workspace/frontend", "run", "build" ]
