@@ -1160,6 +1160,83 @@ export const useRemoveMember = <TError = ErrorType<void>,
       return useMutation(getRemoveMemberMutationOptions(options));
     }
 
+export const getGetStorageObjectUrl = (path: string,) => {
+
+
+
+
+  return `/api/storage/objects/${path}`
+}
+
+/**
+ * @summary Serve a stored document file
+ */
+export const getStorageObject = async (path: string, options?: RequestInit): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetStorageObjectUrl(path),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetStorageObjectQueryKey = (path: string,) => {
+    return [
+    `/api/storage/objects/${path}`
+    ] as const;
+    }
+
+
+export const getGetStorageObjectQueryOptions = <TData = Awaited<ReturnType<typeof getStorageObject>>, TError = ErrorType<void>>(path: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getStorageObject>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetStorageObjectQueryKey(path);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getStorageObject>>> = ({ signal }) => getStorageObject(path, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(path), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getStorageObject>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetStorageObjectQueryResult = NonNullable<Awaited<ReturnType<typeof getStorageObject>>>
+export type GetStorageObjectQueryError = ErrorType<void>
+
+
+/**
+ * @summary Serve a stored document file
+ */
+
+export function useGetStorageObject<TData = Awaited<ReturnType<typeof getStorageObject>>, TError = ErrorType<void>>(
+ path: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getStorageObject>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetStorageObjectQueryOptions(path,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
 export const getListDocumentsUrl = () => {
 
 
@@ -1249,14 +1326,19 @@ export const getUploadDocumentUrl = () => {
  * @summary Upload a document (owner/admin only)
  */
 export const uploadDocument = async (documentInput: DocumentInput, options?: RequestInit): Promise<Document> => {
+    const formData = new FormData();
+formData.append(`file`, documentInput.file);
+if(documentInput.name !== undefined) {
+ formData.append(`name`, documentInput.name);
+ }
 
   return customFetch<Document>(getUploadDocumentUrl(),
   {
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      documentInput,)
+    method: 'POST'
+    ,
+    body:
+      formData,
   }
 );}
 

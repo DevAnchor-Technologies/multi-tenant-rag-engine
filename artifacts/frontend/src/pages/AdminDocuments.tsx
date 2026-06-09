@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { Redirect } from "wouter";
 import { useAppAuth } from "@/providers/AuthProvider";
 import { ROLE_PERMISSIONS } from "@/constants";
@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { format } from "date-fns";
-import { Trash2, FileUp, FileText, Download } from "lucide-react";
+import { Trash2, FileUp, FileText, Download, Upload } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getListDocumentsQueryKey } from "@workspace/api-client-react";
 
@@ -26,8 +26,10 @@ export default function AdminDocuments() {
   const { role } = useAppAuth();
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [docName, setDocName] = useState("");
-  const [docUrl, setDocUrl] = useState("");
-  
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [dragOver, setDragOver] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const queryClient = useQueryClient();
   const { data: documents, isLoading } = useListDocuments();
   const deleteDoc = useDeleteDocument();
@@ -50,25 +52,45 @@ export default function AdminDocuments() {
     }
   };
 
+  const handleFileSelect = (file: File) => {
+    setSelectedFile(file);
+    if (!docName) {
+      setDocName(file.name.replace(/\.[^.]+$/, ""));
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOver(false);
+    const file = e.dataTransfer.files[0];
+    if (file) handleFileSelect(file);
+  };
+
   const handleUpload = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!docName.trim()) return;
+    if (!selectedFile) return;
 
     uploadDoc.mutate({
       data: {
-        name: docName,
-        file_type: "pdf", // mocked for UI
-        size_bytes: Math.floor(Math.random() * 5000000) + 100000, // mock size
-        download_url: docUrl || null
+        file: selectedFile,
+        name: docName.trim() || selectedFile.name,
       }
     }, {
       onSuccess: () => {
         setIsUploadOpen(false);
         setDocName("");
-        setDocUrl("");
+        setSelectedFile(null);
         queryClient.invalidateQueries({ queryKey: getListDocumentsQueryKey() });
       }
     });
+  };
+
+  const handleDialogOpenChange = (open: boolean) => {
+    setIsUploadOpen(open);
+    if (!open) {
+      setDocName("");
+      setSelectedFile(null);
+    }
   };
 
   return (
@@ -80,7 +102,7 @@ export default function AdminDocuments() {
             <p className="text-muted-foreground mt-1">Manage the company knowledge base.</p>
           </div>
           {canUpload && (
-            <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
+            <Dialog open={isUploadOpen} onOpenChange={handleDialogOpenChange}>
               <DialogTrigger asChild>
                 <Button>
                   <FileUp className="mr-2 h-4 w-4" />
@@ -92,23 +114,59 @@ export default function AdminDocuments() {
                   <DialogTitle>Upload Document</DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleUpload} className="space-y-4 mt-4">
+                  <div
+                    className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
+                      dragOver
+                        ? "border-primary bg-primary/5"
+                        : selectedFile
+                        ? "border-green-500 bg-green-50 dark:bg-green-950/20"
+                        : "border-muted-foreground/30 hover:border-primary/50"
+                    }`}
+                    onClick={() => fileInputRef.current?.click()}
+                    onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                    onDragLeave={() => setDragOver(false)}
+                    onDrop={handleDrop}
+                  >
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      className="hidden"
+                      accept=".pdf,.doc,.docx,.txt,.md,.csv,.xlsx,.xls,.pptx,.ppt"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleFileSelect(file);
+                      }}
+                    />
+                    {selectedFile ? (
+                      <div className="flex flex-col items-center gap-2">
+                        <FileText className="h-8 w-8 text-green-600" />
+                        <p className="font-medium text-sm">{selectedFile.name}</p>
+                        <p className="text-xs text-muted-foreground">{formatBytes(selectedFile.size)}</p>
+                        <p className="text-xs text-muted-foreground">Click to change file</p>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center gap-2">
+                        <Upload className="h-8 w-8 text-muted-foreground" />
+                        <p className="text-sm font-medium">Drop a file here or click to browse</p>
+                        <p className="text-xs text-muted-foreground">PDF, Word, Excel, PowerPoint, Text, CSV</p>
+                      </div>
+                    )}
+                  </div>
+
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Document Name</label>
-                    <Input 
-                      placeholder="Q3 Financial Report.pdf" 
-                      value={docName} 
-                      onChange={(e) => setDocName(e.target.value)} 
+                    <label className="text-sm font-medium">Display Name (Optional)</label>
+                    <Input
+                      placeholder="Leave blank to use the filename"
+                      value={docName}
+                      onChange={(e) => setDocName(e.target.value)}
                     />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Download URL (Optional)</label>
-                    <Input 
-                      placeholder="https://..." 
-                      value={docUrl} 
-                      onChange={(e) => setDocUrl(e.target.value)} 
-                    />
-                  </div>
-                  <Button type="submit" className="w-full" disabled={uploadDoc.isPending}>
+
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    disabled={!selectedFile || uploadDoc.isPending}
+                  >
                     {uploadDoc.isPending ? "Uploading..." : "Upload"}
                   </Button>
                 </form>
@@ -166,9 +224,9 @@ export default function AdminDocuments() {
                     </TableCell>
                     {canDelete && (
                       <TableCell className="text-right">
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
+                        <Button
+                          variant="ghost"
+                          size="icon"
                           className="text-destructive hover:text-destructive hover:bg-destructive/10"
                           onClick={() => handleDelete(doc.id)}
                           disabled={deleteDoc.isPending}

@@ -232,6 +232,14 @@ export const RemoveMemberParams = zod.object({
 
 
 /**
+ * @summary Serve a stored document file
+ */
+export const GetStorageObjectParams = zod.object({
+  "path": zod.coerce.string()
+})
+
+
+/**
  * @summary List company documents (all members)
  */
 export const ListDocumentsResponseItem = zod.object({
@@ -250,10 +258,8 @@ export const ListDocumentsResponse = zod.array(ListDocumentsResponseItem)
  * @summary Upload a document (owner/admin only)
  */
 export const UploadDocumentBody = zod.object({
-  "name": zod.string(),
-  "file_type": zod.string(),
-  "size_bytes": zod.number(),
-  "download_url": zod.string().nullish()
+  "file": zod.instanceof(File),
+  "name": zod.string().optional().describe('Display name for the document. Defaults to the filename if omitted.')
 })
 
 

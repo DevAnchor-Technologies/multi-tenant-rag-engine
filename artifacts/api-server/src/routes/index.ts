@@ -4,6 +4,7 @@ import authRouter from "./auth";
 import companiesRouter from "./companies";
 import documentsRouter from "./documents";
 import queryRouter from "./query";
+import storageRouter from "./storage";
 
 const router: IRouter = Router();
 
@@ -12,5 +13,6 @@ router.use(authRouter);
 router.use(companiesRouter);
 router.use(documentsRouter);
 router.use(queryRouter);
+router.use(storageRouter);
 
 export default router;

@@ -7,7 +7,7 @@ id = "3B4_FFSkEVBkAeYMFRJ2e"
 [[services]]
 localPort = 8000
 name = "FastAPI Backend"
-paths = ["/api"]
+paths = ["/api", "/"]
 
 [services.development]
 run = "PORT=8000 pnpm --filter @workspace/api-server run dev"

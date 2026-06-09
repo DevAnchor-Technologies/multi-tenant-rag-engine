@@ -210,11 +210,9 @@ export interface Document {
 }
 
 export interface DocumentInput {
-  name: string;
-  file_type: string;
-  size_bytes: number;
-  /** @nullable */
-  download_url?: string | null;
+  file: Blob;
+  /** Display name for the document. Defaults to the filename if omitted. */
+  name?: string;
 }
 
 export interface QueryInput {

@@ -332,6 +332,30 @@ paths:
         "404":
           description: Member not found
 
+  /storage/objects/{path}:
+    get:
+      operationId: getStorageObject
+      tags: [documents]
+      summary: Serve a stored document file
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: path
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: File contents
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Not found
+
   /v1/documents:
     get:
       operationId: listDocuments
@@ -357,7 +381,7 @@ paths:
       requestBody:
         required: true
         content:
-          application/json:
+          multipart/form-data:
             schema:
               $ref: "#/components/schemas/DocumentInput"
       responses:
@@ -699,16 +723,14 @@ components:
 
     DocumentInput:
       type: object
-      required: [name, file_type, size_bytes]
+      required: [file]
       properties:
+        file:
+          type: string
+          format: binary
         name:
           type: string
-        file_type:
-          type: string
-        size_bytes:
-          type: integer
-        download_url:
-          type: ["string", "null"]
+          description: Display name for the document. Defaults to the filename if omitted.
 
     QueryInput:
       type: object
