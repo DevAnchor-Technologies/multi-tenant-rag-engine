@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "efK0IwPOSxnZoCnxCG3WL"
+uri = "file://workspace_export.zip"
+type = "unspecified"
+title = "DocuQuery Project (296 files, 0.7 MB)"
